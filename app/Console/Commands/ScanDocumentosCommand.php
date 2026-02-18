@@ -372,20 +372,38 @@ final class ScanDocumentosCommand extends Command
      */
     protected function encontrarOuCriarVendedora(string $nomeDiretorio): ?Vendedora
     {
-        // Tenta encontrar por nome similar
-        $vendedora = Vendedora::where('nome', 'like', "%{$nomeDiretorio}%")
-            ->orWhere('email', 'like', "%{$nomeDiretorio}%")
+        // Remove espaços e caracteres especiais para melhor matching
+        $nomeFormatado = $this->formatarNome($nomeDiretorio);
+        $nomeSlug = Str::slug($nomeDiretorio);
+
+        // Estratégia de matching prioritizando dados importados
+        // 1. Tenta encontrar por código externo (se o diretório for numérico)
+        if (is_numeric($nomeDiretorio)) {
+            $vendedora = Vendedora::where('codigo_externo', $nomeDiretorio)->first();
+            if ($vendedora) {
+                return $vendedora;
+            }
+        }
+
+        // 2. Tenta encontrar por nome exato (com diferentes formatações)
+        $vendedora = Vendedora::where('nome', $nomeFormatado)
+            ->orWhere('nome', 'like', "%{$nomeDiretorio}%")
+            ->orWhere('nome', 'like', "%{$nomeFormatado}%")
             ->first();
 
         if ($vendedora) {
             return $vendedora;
         }
 
-        // Se não encontrou e não é dry-run, cria uma nova
+        // 3. Tenta encontrar por nome reduzido (se houver campo)
+        // (Não há campo nome_reduzido em vendedoras, então pulamos)
+
+        // 4. Se não encontrou e não é dry-run, cria uma nova
         if (! $this->option('dry-run')) {
             return Vendedora::create([
-                'nome' => $this->formatarNome($nomeDiretorio),
-                'email' => Str::slug($nomeDiretorio).'@empresa.com',
+                'nome' => $nomeFormatado,
+                'email' => $nomeSlug.'@empresa.com',
+                'codigo_externo' => is_numeric($nomeDiretorio) ? $nomeDiretorio : null,
                 'ativo' => true,
             ]);
         }
@@ -393,8 +411,9 @@ final class ScanDocumentosCommand extends Command
         // No dry-run, retorna um objeto mock
         return new Vendedora([
             'id' => 0,
-            'nome' => $this->formatarNome($nomeDiretorio),
-            'email' => Str::slug($nomeDiretorio).'@empresa.com',
+            'nome' => $nomeFormatado,
+            'email' => $nomeSlug.'@empresa.com',
+            'codigo_externo' => is_numeric($nomeDiretorio) ? $nomeDiretorio : null,
             'ativo' => true,
         ]);
     }
@@ -404,21 +423,58 @@ final class ScanDocumentosCommand extends Command
      */
     protected function encontrarOuCriarCliente(string $nomeDiretorio, int $vendedoraId, string $pastaRaiz): ?Cliente
     {
-        // Tenta encontrar por nome similar ou pasta raiz
-        $cliente = Cliente::where('pasta_raiz', $pastaRaiz)
-            ->orWhere('nome', 'like', "%{$nomeDiretorio}%")
-            ->first();
+        $nomeFormatado = $this->formatarNome($nomeDiretorio);
 
+        // Estratégia de matching prioritizando dados importados
+        // 1. Tenta encontrar por pasta raiz (já existente)
+        $cliente = Cliente::where('pasta_raiz', $pastaRaiz)->first();
         if ($cliente) {
             return $cliente;
         }
 
-        // Se não encontrou e não é dry-run, cria um novo
+        // 2. Tenta encontrar por código externo (se o diretório for numérico)
+        if (is_numeric($nomeDiretorio)) {
+            $cliente = Cliente::where('codigo_externo', $nomeDiretorio)
+                ->where('vendedora_id', $vendedoraId)
+                ->first();
+            if ($cliente) {
+                // Atualiza pasta_raiz se for diferente
+                if ($cliente->pasta_raiz !== $pastaRaiz && ! $this->option('dry-run')) {
+                    $cliente->pasta_raiz = $pastaRaiz;
+                    $cliente->save();
+                }
+
+                return $cliente;
+            }
+        }
+
+        // 3. Tenta encontrar por nome exato (dentro da mesma vendedora)
+        $cliente = Cliente::where('vendedora_id', $vendedoraId)
+            ->where(function ($query) use ($nomeDiretorio, $nomeFormatado) {
+                $query->where('nome', $nomeFormatado)
+                    ->orWhere('nome', 'like', "%{$nomeDiretorio}%")
+                    ->orWhere('nome_reduzido', $nomeDiretorio)
+                    ->orWhere('nome_reduzido', $nomeFormatado);
+            })
+            ->first();
+
+        if ($cliente) {
+            // Atualiza pasta_raiz se for diferente
+            if ($cliente->pasta_raiz !== $pastaRaiz && ! $this->option('dry-run')) {
+                $cliente->pasta_raiz = $pastaRaiz;
+                $cliente->save();
+            }
+
+            return $cliente;
+        }
+
+        // 4. Se não encontrou e não é dry-run, cria um novo cliente
         if (! $this->option('dry-run')) {
             return Cliente::create([
                 'vendedora_id' => $vendedoraId,
-                'nome' => $this->formatarNome($nomeDiretorio),
+                'nome' => $nomeFormatado,
                 'codigo' => Str::slug($nomeDiretorio),
+                'codigo_externo' => is_numeric($nomeDiretorio) ? $nomeDiretorio : null,
                 'pasta_raiz' => $pastaRaiz,
                 'ativo' => true,
             ]);
@@ -428,7 +484,7 @@ final class ScanDocumentosCommand extends Command
         return new Cliente([
             'id' => 0,
             'vendedora_id' => $vendedoraId,
-            'nome' => $this->formatarNome($nomeDiretorio),
+            'nome' => $nomeFormatado,
             'pasta_raiz' => $pastaRaiz,
             'ativo' => true,
         ]);

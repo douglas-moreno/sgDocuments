@@ -70,58 +70,58 @@ final class DocumentosSeeder extends Seeder
         }
 
         // Vendedoras de exemplo
-        $vendedoras = [
-            [
-                'nome' => 'Maria Silva',
-                'email' => 'maria.silva@empresa.com',
-                'ativo' => true,
-            ],
-            [
-                'nome' => 'João Santos',
-                'email' => 'joao.santos@empresa.com',
-                'ativo' => true,
-            ],
-            [
-                'nome' => 'Ana Oliveira',
-                'email' => 'ana.oliveira@empresa.com',
-                'ativo' => true,
-            ],
-        ];
+        // $vendedoras = [
+        //     [
+        //         'nome' => 'Maria Silva',
+        //         'email' => 'maria.silva@empresa.com',
+        //         'ativo' => true,
+        //     ],
+        //     [
+        //         'nome' => 'João Santos',
+        //         'email' => 'joao.santos@empresa.com',
+        //         'ativo' => true,
+        //     ],
+        //     [
+        //         'nome' => 'Ana Oliveira',
+        //         'email' => 'ana.oliveira@empresa.com',
+        //         'ativo' => true,
+        //     ],
+        // ];
 
-        foreach ($vendedoras as $vendedora) {
-            \App\Models\Vendedora::updateOrCreate(
-                ['email' => $vendedora['email']],
-                $vendedora
-            );
-        }
+        // foreach ($vendedoras as $vendedora) {
+        //     \App\Models\Vendedora::updateOrCreate(
+        //         ['email' => $vendedora['email']],
+        //         $vendedora
+        //     );
+        // }
 
         // Clientes de exemplo
-        $vendedora = \App\Models\Vendedora::first();
-        if ($vendedora) {
-            $clientes = [
-                [
-                    'vendedora_id' => $vendedora->id,
-                    'nome' => 'Cliente A Ltda',
-                    'codigo' => 'CLI001',
-                    'pasta_raiz' => '/mnt/rede/documentos/'.$vendedora->nome.'/Cliente A Ltda',
-                    'ativo' => true,
-                ],
-                [
-                    'vendedora_id' => $vendedora->id,
-                    'nome' => 'Cliente B S/A',
-                    'codigo' => 'CLI002',
-                    'pasta_raiz' => '/mnt/rede/documentos/'.$vendedora->nome.'/Cliente B S/A',
-                    'ativo' => true,
-                ],
-            ];
+        // $vendedora = \App\Models\Vendedora::first();
+        // if ($vendedora) {
+        //     $clientes = [
+        //         [
+        //             'vendedora_id' => $vendedora->id,
+        //             'nome' => 'Cliente A Ltda',
+        //             'codigo' => 'CLI001',
+        //             'pasta_raiz' => '/mnt/rede/documentos/'.$vendedora->nome.'/Cliente A Ltda',
+        //             'ativo' => true,
+        //         ],
+        //         [
+        //             'vendedora_id' => $vendedora->id,
+        //             'nome' => 'Cliente B S/A',
+        //             'codigo' => 'CLI002',
+        //             'pasta_raiz' => '/mnt/rede/documentos/'.$vendedora->nome.'/Cliente B S/A',
+        //             'ativo' => true,
+        //         ],
+        //     ];
 
-            foreach ($clientes as $cliente) {
-                \App\Models\Cliente::updateOrCreate(
-                    ['codigo' => $cliente['codigo']],
-                    $cliente
-                );
-            }
-        }
+        //     foreach ($clientes as $cliente) {
+        //         \App\Models\Cliente::updateOrCreate(
+        //             ['codigo' => $cliente['codigo']],
+        //             $cliente
+        //         );
+        //     }
+        // }
 
         $this->command->info('Dados iniciais criados com sucesso!');
     }

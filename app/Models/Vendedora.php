@@ -15,12 +15,17 @@ final class Vendedora extends Model
     protected $fillable = [
         'nome',
         'email',
+        'codigo_externo',
+        'telefone',
+        'data_nascimento',
+        'endereco',
         'ativo',
         'user_id',
     ];
 
     protected $casts = [
         'ativo' => 'boolean',
+        'data_nascimento' => 'date',
     ];
 
     public function clientes(): HasMany

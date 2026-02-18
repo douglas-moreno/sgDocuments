@@ -18,12 +18,30 @@ final class Cliente extends Model
         'vendedora_id',
         'nome',
         'codigo',
+        'codigo_externo',
+        'cnpj',
+        'segmento',
+        'categoria_cliente',
+        'categoria_cliente2',
+        'nome_reduzido',
+        'observacoes',
+        'endereco',
+        'bairro',
+        'cidade',
+        'estado',
+        'cep',
+        'telefone',
+        'email',
+        'primeira_compra',
+        'ultima_compra',
         'pasta_raiz',
         'ativo',
     ];
 
     protected $casts = [
         'ativo' => 'boolean',
+        'primeira_compra' => 'date',
+        'ultima_compra' => 'date',
     ];
 
     public function vendedora(): BelongsTo
